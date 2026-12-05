@@ -45,3 +45,13 @@ export function formatKSTDate(input: string | null | undefined): string {
   if (full === "-" || full === input) return full;
   return full.slice(0, 10);
 }
+
+/**
+ * 주어진 시각의 한국 날짜 "YYYY-MM-DD" (기본: 지금).
+ * 기기 시간대와 무관 — 해외에서 접속해도 서버(api/lib.php, KST 고정)와 같은 "오늘"을 쓴다.
+ */
+export function kstYmd(at: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(at);
+  const get = (t: string) => parts.find(p => p.type === t)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}

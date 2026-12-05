@@ -10,6 +10,7 @@ import Footer from "../../components/Footer";
 import { useAuth } from "../../context/AuthContext";
 import { useParties } from "../../lib/useParties";
 import { calculateRefund, refundRateLabel, REFUND_TABLE } from "../../lib/refund";
+import { kstYmd } from "../../lib/datetime";
 
 export default function CancelRequestPage() {
   const { mounted, isLoggedIn, userEmail, bookings, refreshBookings } = useAuth();
@@ -28,9 +29,7 @@ export default function CancelRequestPage() {
   // 이미 취소요청('cancel_requested')/환불완료('refund_completed')/취소된 건은 목록에서 숨김 (v7.0)
   // 행사일이 '완전히 지난(오늘 이전)' 파티는 목록에서 제외. 단, 2일 전 ~ 당일(오늘 포함)은 노출 유지 (v5.x)
   const cancellable = useMemo(() => {
-    const d = new Date();
-    const z = (n: number) => String(n).padStart(2, "0");
-    const todayStr = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+    const todayStr = kstYmd();   // 한국 날짜 — 기기 시간대와 무관
     return bookings.filter(b => {
       if (b.status === "cancelled" || b.status === "cancel_requested" || b.status === "refund_completed") return false;
       const party = PARTIES.find(p => p.id === b.partyId);
