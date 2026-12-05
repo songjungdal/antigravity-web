@@ -7,9 +7,12 @@
  *  파티 2일 전 이하 :   0% 환불 (불가)
  *
  * 일수는 자정(00:00) 기준으로 계산: floor((partyMidnight - todayMidnight) / 1 day).
+ * "오늘"은 한국 날짜 — 서버 api/lib.php refundQuote 와 같은 기준 (기기 시간대와 무관).
  * 예) 오늘 4월 28일, 파티 5월 3일 → 5일 → 100%
  *     오늘 4월 28일, 파티 4월 30일 → 2일 → 0%
  */
+
+import { kstYmd } from "./datetime";
 
 export type RefundResult = {
   /** 오늘 자정 기준 파티 자정까지 남은 일수 (음수면 이미 지남) */
@@ -29,13 +32,14 @@ export function refundTier(days: number): { rate: number; label: string } {
   return                        { rate: 0,    label: "환불 불가" };
 }
 
-/** "YYYY-MM-DD" 형식의 파티 일자에서 오늘까지 남은 일수 계산 */
+/** "YYYY-MM-DD" 형식의 파티 일자에서 오늘(한국 날짜)까지 남은 일수 계산 */
 export function daysUntil(calendarDate: string, now: Date = new Date()): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(calendarDate);
-  if (!m) return -9999;
-  const Y = Number(m[1]), M = Number(m[2]) - 1, D = Number(m[3]);
-  const partyMidnight = new Date(Y, M, D).getTime();
-  const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(kstYmd(now));
+  if (!m || !t) return -9999;
+  // 두 날짜 모두 UTC 자정으로 놓고 뺀다 — 기기 시간대·서머타임 영향 없음
+  const partyMidnight = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const todayMidnight = Date.UTC(Number(t[1]), Number(t[2]) - 1, Number(t[3]));
   return Math.floor((partyMidnight - todayMidnight) / 86400000);
 }
 
