@@ -19,6 +19,7 @@ import VerificationReview from "./VerificationReview";
 import PaylinkAdmin from "./PaylinkAdmin";
 import VerificationPhotoButton from "./VerificationPhotoButton";
 import PartyOptionsEditor from "./PartyOptionsEditor";
+import MemberEditModal from "./MemberEditModal";
 import { RecruitChip, RecruitButtons, RecruitBar, PartyCancelPanel } from "./PartyRecruitControls";
 import DiscountArrow from "../../components/DiscountArrow";
 import DiscountBadge from "../../components/DiscountBadge";
@@ -510,6 +511,7 @@ export default function AdminDashboard() {
   const PARTIES = useParties();
 
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [editUser, setEditUser] = useState<AdminUser | null>(null);   // [정보 수정] 창 대상
   const [bookings, setBookings] = useState<BookingRow[]>([]);
 
   // 비고: 같은 파티에 신청한 이성 신청자와 과거 파티(신청 결제일 이전)에서 함께 참가확정 완료됐던 파티 날짜·시간과
@@ -1875,6 +1877,15 @@ export default function AdminDashboard() {
                             <td className="px-3 py-3">{u.birth_date || <span className="text-gray-500 text-xs">미입력</span>}</td>
                             <td className="px-3 py-3">{u.sns_provider || "일반"}</td>
                             <td className="px-3 py-3">
+                              {u.role !== "admin" && (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditUser(u)}
+                                  className="mr-1.5 inline-flex items-center gap-1 bg-white border border-gray-300 text-gray-700 hover:border-brand-black hover:text-brand-black px-2.5 py-1.5 rounded-lg text-xs font-black transition-colors min-h-11 md:min-h-0"
+                                >
+                                  <Pencil size={12} /> 정보 수정
+                                </button>
+                              )}
                               <button
                                 type="button"
                                 onClick={() => deleteUser(u.email, u.name)}
@@ -1952,6 +1963,15 @@ export default function AdminDashboard() {
                             <dt className="text-gray-500">SNS</dt><dd>{u.sns_provider || "일반"}</dd>
                           </dl>
                         </details>
+                        {u.role !== "admin" && (
+                          <button
+                            type="button"
+                            onClick={() => setEditUser(u)}
+                            className="mt-2 w-full min-h-11 inline-flex items-center justify-center gap-1.5 bg-gray-100 text-gray-800 hover:bg-gray-200 rounded-lg text-sm font-black transition-colors"
+                          >
+                            <Pencil size={14} /> 정보 수정
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => deleteUser(u.email, u.name)}
@@ -1964,6 +1984,9 @@ export default function AdminDashboard() {
                   })}
                   {sorted.length === 0 && <p className="bg-white rounded-2xl border border-gray-200 text-center text-sm text-gray-500 py-8">{q ? `'${memberSearch}' 검색 결과 없음` : "데이터 없음"}</p>}
                 </div>
+                {editUser && (
+                  <MemberEditModal member={editUser} onClose={() => setEditUser(null)} onSaved={loadAll} />
+                )}
               </section>
             );
           })()}
