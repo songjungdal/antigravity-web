@@ -283,8 +283,8 @@ function LoginContent() {
   ];
 
   const inputClass = "w-full pl-12 pr-4 py-4 rounded-xl border border-gray-100 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-point focus:border-brand-point transition-all outline-none font-medium";
-  // 본인인증 번호로 잠긴 연락처 칸 — 수정 불가가 보이도록 회색·포커스 강조 없음
-  const lockedInputClass = "w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200 bg-gray-100 text-gray-600 cursor-not-allowed outline-none font-medium";
+  // 본인인증 번호로 잠긴 연락처 칸 — 수정 불가가 보이도록 회색·포커스 강조 없음, 오른쪽 "인증완료" 표시 자리(모바일은 체크 아이콘만)
+  const lockedInputClass = "w-full pl-12 pr-12 md:pr-32 py-4 rounded-xl border border-gray-200 bg-gray-100 text-gray-900 cursor-not-allowed outline-none font-semibold";
   const labelClass = "block text-sm font-bold text-gray-700 mb-2 ml-1";
 
   return (
@@ -427,25 +427,61 @@ function LoginContent() {
 
                       <div>
                         <label className={labelClass}>연락처</label>
-                        <div className="relative">
-                          <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
-                          <input
-                            type="tel"
-                            inputMode="numeric"
-                            placeholder="010-0000-0000"
-                            className={isPhoneVerified ? lockedInputClass : inputClass}
-                            value={registerPhone}
-                            onChange={e => { if (!isPhoneVerified) setRegisterPhone(formatPhone(e.target.value)); }}
-                            readOnly={isPhoneVerified}
-                            aria-readonly={isPhoneVerified}
-                            maxLength={13}
-                            required
-                          />
-                        </div>
-                        {isPhoneVerified && (
-                          <p className="mt-2 ml-1 text-xs font-medium text-gray-500 break-keep">
-                            본인인증한 휴대폰 번호로 자동 입력되어 수정할 수 없습니다.
-                          </p>
+                        {!isIdentityVerified ? (
+                          // 인증 전: 직접 입력 칸 대신 누르면 본인인증 창이 열리는 버튼
+                          <button
+                            type="button"
+                            onClick={handleDanalVerification}
+                            disabled={isIdentityVerifying}
+                            aria-label="본인인증하고 휴대폰 번호 자동 입력"
+                            className="group w-full min-h-[58px] flex items-center gap-2 md:gap-3 pl-4 pr-2 py-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-left hover:border-brand-point hover:bg-white transition-colors disabled:cursor-wait"
+                          >
+                            <Phone size={20} className="flex-shrink-0 text-gray-400" />
+                            <span className="flex-1 min-w-0 truncate text-sm md:text-base text-gray-400 font-medium">
+                              {isIdentityVerifying ? "인증 진행 중..." : (
+                                <><span className="hidden md:inline">본인인증 </span><span className="md:hidden">인증 </span>후 자동 입력</>
+                              )}
+                            </span>
+                            <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand-black text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-2 group-hover:bg-brand-point group-hover:text-black transition-colors">
+                              <ShieldCheck size={14} className="hidden md:block flex-shrink-0" />
+                              인증하기
+                            </span>
+                          </button>
+                        ) : isPhoneVerified ? (
+                          // 인증 완료 + 인증 번호 있음: 그 번호로 잠금
+                          <div className="relative">
+                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                            <input
+                              type="tel"
+                              className={lockedInputClass}
+                              value={registerPhone}
+                              readOnly
+                              aria-readonly
+                              tabIndex={-1}
+                            />
+                            <span
+                              aria-label="인증완료"
+                              className="absolute right-2 top-1/2 -translate-y-1/2 inline-flex items-center gap-1 rounded-lg bg-brand-point/15 text-brand-point-ink text-xs md:text-sm font-bold px-2 md:px-3 py-2"
+                            >
+                              <CheckCircle size={16} className="flex-shrink-0" />
+                              <span className="hidden md:inline">인증완료</span>
+                            </span>
+                          </div>
+                        ) : (
+                          // 인증 완료 + 인증 결과에 번호 없음(다날 휴대폰 번호 미제공): 가입이 막히지 않게 직접 입력
+                          <div className="relative">
+                            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500" size={20} />
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              placeholder="010-0000-0000"
+                              className={inputClass}
+                              value={registerPhone}
+                              onChange={e => setRegisterPhone(formatPhone(e.target.value))}
+                              maxLength={13}
+                              required
+                            />
+                          </div>
                         )}
                       </div>
 
