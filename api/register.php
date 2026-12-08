@@ -7,8 +7,8 @@
  *  - 이메일 형식, 테스트 회원 이메일(a1~a20·b1~b20@naver.com — api/lib.php isTestUser)은 가입 불가
  *  - 이름/성별/생년월일은 클라이언트가 보내도 무시 — verify-identity.php 가
  *    세션에 저장한 검증값만 신뢰 (본인인증을 우회해 임의 값으로 가입하는 것을 차단)
- *  - 연락처(phone)는 폼 입력값 사용 — 다날 "본인인증"(CI/DI) 상품 응답에는
- *    휴대폰 번호가 포함되지 않아 본인인증 결과로 대체 불가 (형식만 서버 검증)
+ *  - 연락처(phone): 본인인증 결과에 휴대폰 번호가 있으면(verifiedIdentity.phone, 다날 추가 계약 시)
+ *    그 번호만 사용하고 클라이언트가 보낸 phone 은 무시. 번호가 없으면 예전처럼 폼 입력값 사용(형식만 서버 검증)
  *
  * 사전조건:
  *  - 동일 브라우저 세션에서 verify-identity.php 성공해 verifiedIdentity 존재 + 30분 이내
@@ -17,7 +17,7 @@
  * 처리:
  *  1) DB 중복 검사 (email/phone)
  *  2) bcrypt 해싱
- *  3) users 테이블 INSERT (본인인증 검증된 이름/성별/생년월일 + 폼 입력 연락처)
+ *  3) users 테이블 INSERT (본인인증 검증된 이름/성별/생년월일 + 본인인증 번호 또는 폼 입력 연락처)
  *  4) WOOLLIM_USER 세션 발급 → 메인 진입 시 AuthContext 자동 인지
  *  5) 사용한 verifiedIdentity 세션 정리
  *
@@ -42,7 +42,6 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) jsonFail('이메일 형식이 �
 // 일반 가입으로 만들어지면 그 회원에게는 알림 문자가 하나도 나가지 않고 프로필 핵심 5종 잠금도 풀린다.
 if (isTestUser($email)) jsonFail('사용할 수 없는 이메일입니다. 다른 이메일을 입력해주세요.');
 if (strlen($password) < 8)                      jsonFail('비밀번호는 8자 이상이어야 합니다.');
-if (!preg_match('/^01\d{8,9}$/', (string)$phone)) jsonFail('휴대폰 번호 형식이 올바르지 않습니다.');
 
 // 다날 본인인증 검증 (세션 + 30분) — 이름/성별/생년월일의 유일한 출처
 $verified = $_SESSION['verifiedIdentity']   ?? null;
@@ -50,6 +49,11 @@ $vAt      = (int)($_SESSION['verifiedIdentityAt'] ?? 0);
 if (!is_array($verified) || $vAt === 0 || (time() - $vAt) > 1800) {
     jsonFail('본인인증을 먼저 완료해주세요.', 401);
 }
+
+// 본인인증한 휴대폰 번호가 있으면 그 번호로 고정(폼 값 무시), 없으면 폼 입력값
+$verifiedPhone = preg_replace('/\D+/', '', (string)($verified['phone'] ?? ''));
+if ($verifiedPhone !== '') $phone = $verifiedPhone;
+if (!preg_match('/^01\d{8,9}$/', (string)$phone)) jsonFail('휴대폰 번호 형식이 올바르지 않습니다.');
 
 $name      = trim((string)($verified['name']      ?? ''));
 $gender    = (string)      ($verified['gender']    ?? '');
