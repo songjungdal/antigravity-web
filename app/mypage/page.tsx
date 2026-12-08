@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ShoppingBag, LogOut, User, Trash2, CheckSquare, Square, CreditCard, Pencil, AlertTriangle, X, Ticket, TicketX, Clock, CheckCircle2, Check, KeyRound, ChevronDown, CalendarCheck } from "lucide-react";
+import { ShoppingBag, LogOut, User, Trash2, CheckSquare, Square, CreditCard, Pencil, AlertTriangle, X, Ticket, TicketX, Clock, CheckCircle2, Check, KeyRound, ChevronDown, CalendarCheck, UserCog } from "lucide-react";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import DiscountArrow from "../components/DiscountArrow";
@@ -216,6 +216,17 @@ export default function MyPage() {
   /** 수량 개념 제거 — 한 사용자는 같은 파티에 1회만 신청 → 항상 1 반환 (legacy 호출부 호환) */
   const qtyOf = (_partyId: string) => 1;
 
+  // 회원정보 수정 화면의 [비밀번호 변경] 바로가기(/mypage/#password) — 들어오면 비밀번호 변경 창을 연다
+  useEffect(() => {
+    if (!mounted || !isLoggedIn || userRole === "admin" || window.location.hash !== "#password") return;
+    const t = setTimeout(() => {
+      setPwError("");
+      setPwModalOpen(true);
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [mounted, isLoggedIn, userRole]);
+
   useEffect(() => {
     if (mounted && !isLoggedIn) {
       router.push("/login?redirect=/mypage");
@@ -360,14 +371,23 @@ export default function MyPage() {
                   <p className="text-xs text-gray-400 truncate mt-0.5">{userEmail}</p>
                 </div>
               </div>
-              {/* 버튼 — 모바일: 3칸(아이콘 위·글자 아래), lg: 한 줄씩 왼쪽 정렬. 관리자는 비밀번호 버튼이 없어 2칸 */}
-              <div className={`grid ${userRole !== "admin" ? "grid-cols-3" : "grid-cols-2"} lg:grid-cols-1 gap-2 mt-5`}>
+              {/* 버튼 — 모바일: 2칸씩(아이콘 위·글자 아래), lg: 한 줄씩 왼쪽 정렬.
+                  관리자는 회원정보 수정·비밀번호 버튼이 없다(회원정보 수정 API 는 일반 회원만) */}
+              <div className="grid grid-cols-2 lg:grid-cols-1 gap-2 mt-5">
                 <Link
                   href="/profile-setup/"
                   className="flex flex-col items-center justify-center gap-1 min-h-[44px] py-2.5 px-2 text-xs lg:flex-row lg:justify-start lg:gap-2 lg:px-4 lg:py-3 lg:text-sm bg-brand-point hover:brightness-110 text-black rounded-xl font-bold transition-all no-underline whitespace-nowrap"
                 >
-                  <Pencil size={16} /> 정보수정
+                  <Pencil size={16} /> 프로필 카드
                 </Link>
+                {userRole !== "admin" && (
+                  <Link
+                    href="/mypage/account/"
+                    className="flex flex-col items-center justify-center gap-1 min-h-[44px] py-2.5 px-2 text-xs lg:flex-row lg:justify-start lg:gap-2 lg:px-4 lg:py-3 lg:text-sm bg-white text-black hover:bg-gray-100 rounded-xl font-bold transition-all no-underline whitespace-nowrap"
+                  >
+                    <UserCog size={16} /> 회원정보 수정
+                  </Link>
+                )}
                 {userRole !== "admin" && (
                   <button
                     type="button"
@@ -399,6 +419,11 @@ export default function MyPage() {
                 <span className="flex items-center gap-2"><ShoppingBag size={16} className="text-brand-point-ink" /> 장바구니</span>
                 <span className="bg-brand-point text-black text-xs font-black px-2 py-0.5 rounded-full tabular-nums">{cartTotalQty}</span>
               </a>
+              {userRole !== "admin" && (
+                <Link href="/mypage/account/" className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-bold text-gray-700 hover:bg-gray-50 transition-colors no-underline">
+                  <UserCog size={16} className="text-brand-point-ink" /> 회원정보 수정
+                </Link>
+              )}
             </nav>
           </aside>
 
