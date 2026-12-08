@@ -433,14 +433,12 @@ function LoginContent() {
                             type="button"
                             onClick={handleDanalVerification}
                             disabled={isIdentityVerifying}
-                            aria-label="본인인증하고 휴대폰 번호 자동 입력"
+                            aria-label="본인인증하고 연락처 입력"
                             className="group w-full min-h-[58px] flex items-center gap-2 md:gap-3 pl-4 pr-2 py-2 rounded-xl border border-dashed border-gray-300 bg-gray-50 text-left hover:border-brand-point hover:bg-white transition-colors disabled:cursor-wait"
                           >
                             <Phone size={20} className="flex-shrink-0 text-gray-400" />
                             <span className="flex-1 min-w-0 truncate text-sm md:text-base text-gray-400 font-medium">
-                              {isIdentityVerifying ? "인증 진행 중..." : (
-                                <><span className="hidden md:inline">본인인증 </span><span className="md:hidden">인증 </span>후 자동 입력</>
-                              )}
+                              {isIdentityVerifying ? "인증 진행 중..." : "본인인증 후 입력"}
                             </span>
                             <span className="flex-shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand-black text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-2 group-hover:bg-brand-point group-hover:text-black transition-colors">
                               <ShieldCheck size={14} className="hidden md:block flex-shrink-0" />
