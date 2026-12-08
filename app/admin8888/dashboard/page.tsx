@@ -4056,9 +4056,11 @@ export default function AdminDashboard() {
                         </button>
                       )}</li>
                     </ul>
-                    {/* 알림 문자 잔여 발송 가능 건수 — 충전 타이밍 놓쳐 문자 미발송되는 것 방지용 참고 정보 (조회 전용) */}
-                    <p className="text-[13px] md:text-xs text-gray-500 font-medium mt-1.5 pl-1">
-                      회원가입 문자 : 콘솔 확인 필요 (다날) / 연동자동 문자 : {opsSmsRemainLms === null ? "확인 중" : `${opsSmsRemainLms.toLocaleString()}건`} (알리고)
+                    {/* 알림 문자 잔여 발송 가능 건수 — 충전 타이밍 놓쳐 문자 미발송되는 것 방지용 참고 정보 (조회 전용).
+                        다날(포트원) 본인인증은 잔여 건수 조회 API 가 없어 고정 안내만 — 에러로 오해하지 않도록 "조회 기능 없음"으로 적는다 */}
+                    <p className="text-[13px] md:text-xs text-gray-500 font-medium mt-1.5 pl-1 break-keep">
+                      <span className="block">회원가입 본인인증(다날) : 건수 조회 기능 없음 · 포트원 관리자 페이지에서 확인</span>
+                      <span className="block">연동자동 문자(알리고) : {opsSmsRemainLms === null ? "확인 중" : `${opsSmsRemainLms.toLocaleString()}건`}</span>
                     </p>
                   </div>
                 </div>
