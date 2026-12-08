@@ -39,8 +39,10 @@ function LoginContent() {
   const [isIdentityVerifying, setIsIdentityVerifying] = useState(false);
   const [isIdentityVerified,  setIsIdentityVerified]  = useState(false);
   const [verifiedName,        setVerifiedName]        = useState("");
+  // 본인인증 결과에 휴대폰 번호가 오면(다날 추가 계약 시) 연락처를 그 번호로 채우고 잠근다.
+  const [isPhoneVerified,     setIsPhoneVerified]     = useState(false);
   // Registration form fields
-  // 성별/생년월일은 본인인증으로 수집. 연락처는 본인인증(CI/DI 상품) 응답에 없어 별도 입력.
+  // 성별/생년월일은 본인인증으로 수집. 연락처는 본인인증 번호가 오면 자동 입력·잠금, 안 오면 직접 입력.
   const [registerPhone, setRegisterPhone] = useState("");
   const [registerEmail, setRegisterEmail] = useState("");
   const [registerPassword, setRegisterPassword] = useState("");
@@ -169,6 +171,12 @@ function LoginContent() {
         return;
       }
       setVerifiedName(data.name || "");
+      // 본인인증한 휴대폰 번호 — 있으면 연락처에 그대로 넣고 수정 못 하게 잠금
+      const verifiedPhone = typeof data.phone === "string" ? data.phone.replace(/[^0-9]/g, "") : "";
+      if (/^01\d{8,9}$/.test(verifiedPhone)) {
+        setRegisterPhone(formatPhone(verifiedPhone));
+        setIsPhoneVerified(true);
+      }
       setIsIdentityVerified(true);
     } catch {
       alert("본인인증 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
@@ -214,7 +222,7 @@ function LoginContent() {
 
     setRegistering(true);
     try {
-      // 이름/성별/생년월일은 서버가 다날 본인인증 세션값만 신뢰 — 연락처만 폼 입력값 전송
+      // 이름/성별/생년월일은 서버가 다날 본인인증 세션값만 신뢰 — 연락처도 본인인증 번호가 있으면 서버가 그 번호만 사용
       const res = await fetch("/api/register.php", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -275,6 +283,8 @@ function LoginContent() {
   ];
 
   const inputClass = "w-full pl-12 pr-4 py-4 rounded-xl border border-gray-100 bg-gray-50 focus:bg-white focus:ring-2 focus:ring-brand-point focus:border-brand-point transition-all outline-none font-medium";
+  // 본인인증 번호로 잠긴 연락처 칸 — 수정 불가가 보이도록 회색·포커스 강조 없음
+  const lockedInputClass = "w-full pl-12 pr-4 py-4 rounded-xl border border-gray-200 bg-gray-100 text-gray-600 cursor-not-allowed outline-none font-medium";
   const labelClass = "block text-sm font-bold text-gray-700 mb-2 ml-1";
 
   return (
@@ -423,13 +433,20 @@ function LoginContent() {
                             type="tel"
                             inputMode="numeric"
                             placeholder="010-0000-0000"
-                            className={inputClass}
+                            className={isPhoneVerified ? lockedInputClass : inputClass}
                             value={registerPhone}
-                            onChange={e => setRegisterPhone(formatPhone(e.target.value))}
+                            onChange={e => { if (!isPhoneVerified) setRegisterPhone(formatPhone(e.target.value)); }}
+                            readOnly={isPhoneVerified}
+                            aria-readonly={isPhoneVerified}
                             maxLength={13}
                             required
                           />
                         </div>
+                        {isPhoneVerified && (
+                          <p className="mt-2 ml-1 text-xs font-medium text-gray-500 break-keep">
+                            본인인증한 휴대폰 번호로 자동 입력되어 수정할 수 없습니다.
+                          </p>
+                        )}
                       </div>
 
                       <div>
